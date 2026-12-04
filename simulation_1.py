@@ -15,7 +15,7 @@ rng = np.random.default_rng()
 
 # --- Parameter setup ---
 # General parameters
-T = 1000
+T = 500
 d_x = 100
 d_y = 20
 
@@ -72,7 +72,7 @@ def simulate_and_run_kalman():
 N = 100                 # Number of particles
 N_nudged = 50           # Number of nudged particles
 gamma = 0.02            # Gradient nudge step size
-n_runs = 1            # Number of simulations
+n_runs = 500            # Number of simulations
 
 filtered_means = []
 def run_nmse(fk, true_states, analytical_means):
@@ -97,14 +97,15 @@ for i in range(n_runs):
 
     fk_boot = BootstrapFeynmanKac(ssm=my_model, data=observations)
     fk_nudge = NudgedLinearGaussian(ssm=my_model, data=observations, N_nudged=N_nudged, gamma=gamma)
-    #fk_nudge_no_log = NudgedLinear(ssm=my_model, data=observations, N_nudged=N_nudged,
-    #                               gamma=gamma, use_gradient_log=False)
+    fk_nudge_no_log = NudgedLinearGaussian(ssm=my_model, data=observations, N_nudged=N_nudged,
+                                   gamma=gamma, use_gradient_log=False)
 
     nmse, means_boot = run_nmse(fk_boot, true_states, analytical_means)
     nmses_boot.append(nmse)
     nmse, means_nudge = run_nmse(fk_nudge, true_states, analytical_means)
     nmses_nudge.append(nmse)
-    #nmses_nudge_no_log.append(run_nmse(fk_nudge_no_log, true_states, analytical_means))
+    nmse, means_nudge_no_log = run_nmse(fk_nudge_no_log, true_states, analytical_means)
+    nmses_nudge_no_log.append(nmse)
     print(f"{100*(i+1)/n_runs}%")
 print("Done.")
 
@@ -114,49 +115,40 @@ nmses_nudge_no_log = np.array(nmses_nudge_no_log)
 
 
 # --- Plotting ---
-# plt.style.use('ggplot')
-# fig, ax = plt.subplots(figsize=(8, 6))
-# ax.boxplot([nmses_boot, nmses_nudge])#, nmses_nudge_no_log])
-# ax.set_xticklabels(['BPF', 'NuPF'], fontsize=22)
-# # ax.set_xticklabels(['BPF', 'NuPF\n(gradient log)', 'NuPF\n(gradient)'], fontsize=13)
-# ax.set_yscale('log')
-# ax.set_ylabel('NMSE', fontsize=22, labelpad=12)
-# ax.set_ylim(0.01, 1)
-# ax.set_title(f'NMSE over {n_runs} runs (N={N})', fontsize=26, pad=15)
-# ax.tick_params(axis='y', labelsize=20)
-# ax.tick_params(axis='x', pad=8)
-# fig.tight_layout(pad=2.0)
+plt.style.use('ggplot')
+fig, ax = plt.subplots(figsize=(8, 6))
+ax.boxplot([nmses_boot, nmses_nudge, nmses_nudge_no_log])
+ax.set_xticklabels(['BPF', 'NuPF\n(gradient log)', 'NuPF\n(gradient)'], fontsize=13)
+ax.set_yscale('log')
+ax.set_ylabel('NMSE', fontsize=22, labelpad=12)
+ax.set_ylim(0.01, 1)
+ax.set_title(f'NMSE over {n_runs} runs (N={N})', fontsize=26, pad=15)
+ax.tick_params(axis='y', labelsize=20)
+ax.tick_params(axis='x', pad=8)
+fig.tight_layout(pad=2.0)
+plt.show()
 
 # Save plot as pdf
 # filename = 'NMSE_500_runs_2_filters'
 # fig.savefig(f'../Images/{filename}.pdf', bbox_inches='tight')
 
 
-# --- Plotting norms of errors between estimated means and analytical means
-# plt.style.use('ggplot')
-
-# diff = analytical_means[:, 1:].T - filtered_means[1:, :]
-# plt.figure()
-# plt.plot(np.sqrt(np.sum(diff ** 2, axis=1)))
-# plt.plot(np.sum(np.array(true_states) ** 2, axis = 1))
-
-
 # plt.show(block=True)
-plt.style.use("ggplot")
-timesteps = np.arange(1, T + 1)
+# plt.style.use("ggplot")
+# timesteps = np.arange(1, T + 1)
 
-true_states = [true_state[0] for true_state in true_states]
+# true_states = [true_state[0] for true_state in true_states]
 
-chosen_means = means_nudge  # or means_boot
-diff = analytical_means[:, 1:].T - chosen_means[1:, :]
-error_norm = np.linalg.norm(diff, axis=1)
-true_state_norm = np.linalg.norm(np.asarray(true_states[1:]), axis=1)
+# chosen_means = means_nudge  # or means_boot
+# diff = analytical_means[:, 1:].T - chosen_means[1:, :]
+# error_norm = np.linalg.norm(diff, axis=1)
+# true_state_norm = np.linalg.norm(np.asarray(true_states[1:]), axis=1)
 
-plt.figure()
-plt.plot(timesteps, error_norm, label=r"$||\hat{x}_t - \bar{x}_t||_2$")
-plt.plot(timesteps, true_state_norm, label="$||x_t||_2$")
-plt.xlabel("Timestep $t$")
-plt.ylabel("$L^2$ Norm")
-plt.title("Posterior Mean Error Norm vs. True State Norm")
-plt.legend()
-plt.show(block=True)
+# plt.figure()
+# plt.plot(timesteps, error_norm, label=r"$||\hat{x}_t - \bar{x}_t||_2$")
+# plt.plot(timesteps, true_state_norm, label="$||x_t||_2$")
+# plt.xlabel("Timestep $t$")
+# plt.ylabel("$L^2$ Norm")
+# plt.title("Posterior Mean Error Norm vs. True State Norm")
+# plt.legend()
+# plt.show(block=True)
